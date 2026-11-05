@@ -1,3 +1,10 @@
+"""Serveur unique regroupant l'AS, le TGS et le service de fichiers.
+
+Les trois rôles sont séparés en classes : chaque classe ne reçoit que les clés
+dont elle a besoin. C'est la séparation cryptographique de Kerberos, même si le
+déploiement tient dans un seul processus pour rester simple.
+"""
+
 import json
 import os
 import time
@@ -19,9 +26,12 @@ from crypto import ReplayCache, decrypt, derive_key, encrypt, new_session_key
 
 
 def now():
+    """Horodatage UNIX en secondes, utilisé pour les tickets et leur fraîcheur."""
     return int(time.time())
 
 
+# Le KDC ne stocke jamais les mots de passe en clair au moment du protocole :
+# il ne garde que les clés de longue durée dérivées.
 CLIENT_KEYS = {
     client_id: derive_key(password, client_id)
     for client_id, password in CLIENT_PASSWORDS.items()
@@ -31,6 +41,8 @@ SERVICE_KEY = derive_key(SERVICE_SECRET, SERVICE_ID)
 
 
 class ApiError(Exception):
+    """Erreur contrôlée, convertie en réponse HTTP avec un statut et un message."""
+
     def __init__(self, status, message, **extra):
         self.status = status
         self.payload = {"error": message, **extra}
@@ -38,11 +50,23 @@ class ApiError(Exception):
 
 
 class AuthenticationServer:
+    """Première porte du KDC.
+
+    Elle possède les clés des clients et la clé du TGS, mais pas celle du
+    service : elle ne peut donc pas lire les tickets de service.
+    """
+
     def __init__(self, client_keys, tgs_key):
         self.client_keys = client_keys
         self.tgs_key = tgs_key
 
     def issue_tgt(self, client_id):
+        """Authentifie le client et délivre un TGT.
+
+        Le TGT est chiffré avec la clé du TGS : le client le transporte mais ne
+        peut pas le lire. La clé de session qu'il contient est renvoyée
+        séparément, chiffrée avec la clé du client.
+        """
         print(f"[AS] request from {client_id!r}", flush=True)
         client_key = self.client_keys.get(client_id)
         if client_key is None:
@@ -74,12 +98,24 @@ class AuthenticationServer:
 
 
 class TicketGrantingServer:
+    """Deuxième porte du KDC.
+
+    Elle vérifie le TGT avec la clé du TGS et délivre le ticket du service. Elle
+    ne connaît aucun mot de passe client : l'authenticator est déchiffré avec la
+    clé de session contenue dans le TGT.
+    """
+
     def __init__(self, tgs_key, service_key):
         self.tgs_key = tgs_key
         self.service_key = service_key
         self.replay = ReplayCache(MAX_CLOCK_SKEW)
 
     def issue_service_ticket(self, ticket, authenticator, service_id):
+        """Vérifie le TGT et l'authenticator, puis émet un ticket de service.
+
+        Le contrôle du nonce et du timestamp empêche de rejouer un authenticator
+        déjà utilisé. Le ticket retourné est chiffré avec la clé du service.
+        """
         tgt = decrypt(self.tgs_key, ticket)
         print(f"[TGS] TGT for {tgt.get('client_id')!r}", flush=True)
         if tgt.get("kind") != "TGT":
@@ -127,12 +163,25 @@ class TicketGrantingServer:
 
 
 class FileService:
+    """Service protégé.
+
+    Il ne possède que la clé du service et applique sa propre politique d'accès.
+    L'ACL est une décision d'autorisation, séparée de l'authentification : Bob
+    peut prouver son identité sans avoir le droit d'ouvrir les fichiers.
+    """
+
     def __init__(self, service_key, allowed_clients):
         self.service_key = service_key
         self.allowed_clients = allowed_clients
         self.replay = ReplayCache(MAX_CLOCK_SKEW)
 
     def access(self, ticket, authenticator):
+        """Contrôle le ticket de service puis renvoie les fichiers et une preuve.
+
+        La preuve est le timestamp de l'authenticator incrémenté et chiffré avec
+        la clé de session : elle prouve au client que le service connaît cette
+        clé (authentification mutuelle).
+        """
         service_ticket = decrypt(self.service_key, ticket)
         print(
             f"[FILES] ticket for {service_ticket.get('client_id')!r}",
@@ -176,12 +225,16 @@ class FileService:
         return reply
 
 
+# Chaque objet ne reçoit que ses propres clés : le service ne peut pas déchiffrer
+# un TGT, et l'AS ne peut pas déchiffrer un ticket de service.
 AS = AuthenticationServer(CLIENT_KEYS, TGS_KEY)
 TGS = TicketGrantingServer(TGS_KEY, SERVICE_KEY)
 FILES = FileService(SERVICE_KEY, set(ALLOWED_CLIENTS))
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Expose les trois services sous forme de trois endpoints JSON."""
+
     server_version = "MiniKerberos/1.0"
 
     def log_message(self, fmt, *args):
@@ -206,6 +259,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        """Route /as, /tgs et /files, puis traduit les erreurs en JSON.
+
+        InvalidTag est traité à part : c'est le signal AES-GCM qu'un ticket ou
+        un authenticator a été altéré, ou qu'une clé ne correspond pas.
+        """
         try:
             body = self._read_json()
             if self.path == "/as":
@@ -236,6 +294,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    """Démarre le serveur HTTP sur le port défini par PORT (8000 par défaut)."""
     port = int(os.environ.get("PORT", "8000"))
     print(f"[SERVER] listening on 0.0.0.0:{port}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

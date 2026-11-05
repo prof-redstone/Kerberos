@@ -1,3 +1,9 @@
+"""Client de démonstration : exécute les trois phases Kerberos.
+
+Le client ne connaît que son mot de passe. Il ne voit jamais les clés du TGS ni
+du service, et les tickets qu'il transporte restent opaques pour lui.
+"""
+
 import base64
 import json
 import os
@@ -16,6 +22,8 @@ DEMO = os.environ.get("DEMO", "").strip().lower()
 
 
 class HttpError(Exception):
+    """Réponse HTTP d'erreur, conservée pour que les phases puissent réagir."""
+
     def __init__(self, status, payload):
         self.status = status
         self.payload = payload
@@ -23,10 +31,16 @@ class HttpError(Exception):
 
 
 def now():
+    """Horodatage UNIX en secondes, placé dans les authenticators."""
     return int(time.time())
 
 
 def post(path, body):
+    """Envoie un POST JSON et transforme un statut d'erreur en HttpError.
+
+    Les phases 2 et 3 ont besoin de distinguer un refus d'ACL, un rejeu et une
+    altération : le statut et le corps JSON sont donc conservés tels quels.
+    """
     request = urllib.request.Request(
         SERVER_URL + path,
         data=json.dumps(body).encode(),
@@ -46,6 +60,11 @@ def post(path, body):
 
 
 def wait_for(url, attempts=30, delay=1.0):
+    """Attend que le serveur réponde sur /health avant de commencer.
+
+    depends_on garantit seulement que le conteneur est démarré, pas que le
+    serveur HTTP est prêt à recevoir des requêtes.
+    """
     for _ in range(attempts):
         try:
             with urllib.request.urlopen(url, timeout=2) as response:
@@ -57,12 +76,18 @@ def wait_for(url, attempts=30, delay=1.0):
 
 
 def tamper(token):
+    """Modifie un octet d'un ticket pour tester l'intégrité AES-GCM.
+
+    Le ticket reste un base64 valide, mais son contenu ne correspond plus au tag
+    d'authentification : le serveur doit refuser de le déchiffrer.
+    """
     raw = bytearray(base64.b64decode(token))
     raw[-1] ^= 0x01
     return base64.b64encode(bytes(raw)).decode()
 
 
 def banner(title):
+    """Affiche un titre de phase lisible au milieu des logs du serveur."""
     print()
     print("=" * 72)
     print(title)
@@ -70,6 +95,11 @@ def banner(title):
 
 
 def main():
+    """Déroule authentification, autorisation et accès au service.
+
+    Le client dérive sa clé depuis son mot de passe, déchiffre uniquement les
+    messages qui lui sont destinés, et vérifie la preuve du service à la fin.
+    """
     print(f"Waiting for {SERVER_URL} ...", flush=True)
     wait_for(f"{SERVER_URL}/health")
 

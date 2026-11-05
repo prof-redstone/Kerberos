@@ -113,6 +113,24 @@ docker compose down
 le client exécute les 3 phases puis s'arrête, le serveur continue de tourner
 (Ctrl+C pour arrêter).
 
+### Voir le serveur et le client dans deux terminaux
+
+Ouvre deux PowerShell dans le dossier du projet.
+
+```powershell
+# Terminal 1 : le serveur au premier plan, ses logs défilent
+docker compose up --build server
+```
+
+```powershell
+# Terminal 2 : le client, autant de fois que nécessaire
+docker compose run --rm client
+```
+
+Le serveur reste dans le terminal 1 ; chaque `docker compose run` du terminal 2
+affiche le déroulé complet du client. Pour arrêter : `Ctrl+C` dans le terminal 1,
+puis `docker compose down`.
+
 ### Scénarios de test
 
 | Scénario | Commande | Résultat attendu |
@@ -390,47 +408,70 @@ C'est l'**authentification mutuelle** : le service prouve qu'il connaît `K_c_s`
 
 ## 6. Le code, fichier par fichier
 
+Ordre de lecture conseillé : `config.py` (les paramètres), puis `crypto.py` (les
+primitives), puis `server.py` (les trois rôles), puis `client.py` (le scénario).
+
+Chaque fonction importante commence par une docstring qui explique **pourquoi**
+elle existe et **quelle propriété de sécurité** elle assure, plutôt que de
+paraphraser son nom. Les commentaires dans le corps signalent uniquement les
+points non évidents (séparation des clés, cache anti-rejeu, gestion d'`InvalidTag`).
+
 ### 6.1 `config.py`
 
 | Élément | Ligne | Rôle |
 | :--- | :--- | :--- |
-| `REALM` | 1 | `"MINI.TEST"`, préfixe des sels PBKDF2. |
-| `TGS_ID`, `SERVICE_ID` | 3-4 | Principals `tgs` et `files`. |
-| `CLIENT_PASSWORDS` | 6 | Alice et Bob (mot de passe → clé via PBKDF2). |
-| `TGS_SECRET`, `SERVICE_SECRET` | 11-12 | Secrets des clés longues (jouet). |
-| `ALLOWED_CLIENTS` | 14 | ACL du service : `{"alice"}`. |
-| `TICKET_LIFETIME`, `MAX_CLOCK_SKEW` | 16-17 | 300 s chacun. |
+| `REALM` | 5 | `"MINI.TEST"`, préfixe des sels PBKDF2. |
+| `TGS_ID`, `SERVICE_ID` | 8-9 | Principals `tgs` et `files`. |
+| `CLIENT_PASSWORDS` | 13 | Alice et Bob (mot de passe → clé via PBKDF2). |
+| `TGS_SECRET`, `SERVICE_SECRET` | 20-21 | Secrets des clés longues (jouet). |
+| `ALLOWED_CLIENTS` | 25 | ACL du service : `{"alice"}`. |
+| `TICKET_LIFETIME`, `MAX_CLOCK_SKEW` | 28-29 | 300 s chacun. |
+
+Les commentaires du fichier expliquent notamment pourquoi le realm et le nom du
+principal entrent dans le sel, et pourquoi l'ACL est séparée de l'authentification.
 
 ### 6.2 `crypto.py`
 
 | Élément | Ligne | Rôle |
 | :--- | :--- | :--- |
-| `derive_key(password, principal)` | 18 | PBKDF2-HMAC-SHA256 → 32 octets. |
-| `new_session_key()` | 28 | 32 octets aléatoires → base64. |
-| `new_nonce()` | 32 | 8 octets aléatoires → 16 caractères hex. |
-| `encrypt(key, value)` | 40 | JSON → AES-GCM → `base64(nonce + ciphertext)`. |
-| `decrypt(key, token)` | 47 | base64 → AES-GCM → JSON. |
-| `ReplayCache` | 55 | Cache mémoire avec verrou. |
-| `check_and_store(key)` | 61 | Purge les vieilles entrées, refuse un doublon. |
+| `derive_key(password, principal)` | 22 | PBKDF2-HMAC-SHA256 → 32 octets. |
+| `new_session_key()` | 38 | 32 octets aléatoires → base64. |
+| `new_nonce()` | 47 | 8 octets aléatoires → 16 caractères hex. |
+| `encrypt(key, value)` | 61 | JSON → AES-GCM → `base64(nonce + ciphertext)`. |
+| `decrypt(key, token)` | 74 | base64 → AES-GCM → JSON. |
+| `ReplayCache` | 87 | Cache mémoire avec verrou. |
+| `check_and_store(key)` | 99 | Purge les vieilles entrées, refuse un doublon. |
 
 AES-GCM est **authentifié** : toute altération du ticket ou de l'authenticator
 fait échouer le déchiffrement. C'est ce qui rend la démo `DEMO=tamper` possible.
+Les docstrings précisent que base64 n'est qu'un encodage (pas une protection),
+que la clé de session est aléatoire, et que le nonce sert uniquement à distinguer
+deux authenticators.
 
 ### 6.3 `server.py`
 
+Le module regroupe les trois rôles dans un seul processus, mais chaque classe ne
+reçoit que ses clés :
+
+| Classe | Clés reçues | Ce qu'elle ne peut pas faire |
+| :--- | :--- | :--- |
+| `AuthenticationServer` | clients + `K_tgs` | lire un ticket de service |
+| `TicketGrantingServer` | `K_tgs` + `K_files` | dériver un mot de passe client |
+| `FileService` | `K_files` + ACL | lire un TGT |
+
 | Élément | Ligne | Rôle |
 | :--- | :--- | :--- |
-| `ApiError` | 33 | Exception avec statut HTTP + JSON d'erreur. |
-| `AuthenticationServer` | 40 | Possède les clés clients + `K_tgs`. |
-| `issue_tgt(client_id)` | 45 | Vérifie le client, crée le TGT et la clé chiffrée. |
-| `TicketGrantingServer` | 76 | Possède `K_tgs` + `K_files`. |
-| `issue_service_ticket(...)` | 82 | Vérifie TGT + authenticator, crée le ticket de service. |
-| `FileService` | 129 | Possède `K_files` + l'ACL. |
-| `access(...)` | 135 | Vérifie le ticket, l'authenticator, le rejeu et l'ACL. |
-| `AS`, `TGS`, `FILES` | 179-181 | Les 3 objets, instanciés avec leurs clés respectives. |
-| `Handler` | 184 | `BaseHTTPRequestHandler`. |
-| `do_POST` | 208 | Route `/as`, `/tgs`, `/files`. |
-| `main` | 238 | Écoute sur `PORT` (8000 par défaut). |
+| `ApiError` | 43 | Exception avec statut HTTP + JSON d'erreur. |
+| `AuthenticationServer` | 52 | Première porte du KDC. |
+| `issue_tgt(client_id)` | 63 | Vérifie le client, crée le TGT et la clé chiffrée. |
+| `TicketGrantingServer` | 100 | Deuxième porte du KDC. |
+| `issue_service_ticket(...)` | 113 | Vérifie TGT + authenticator, crée le ticket de service. |
+| `FileService` | 165 | Service protégé + ACL. |
+| `access(...)` | 178 | Vérifie le ticket, l'authenticator, le rejeu et l'ACL. |
+| `AS`, `TGS`, `FILES` | 230-232 | Les 3 objets, instanciés avec leurs clés respectives. |
+| `Handler` | 235 | `BaseHTTPRequestHandler`. |
+| `do_POST` | 261 | Route `/as`, `/tgs`, `/files`. |
+| `main` | 296 | Écoute sur `PORT` (8000 par défaut). |
 
 Gestion des erreurs dans `do_POST` :
 
@@ -442,12 +483,13 @@ Gestion des erreurs dans `do_POST` :
 
 | Élément | Ligne | Rôle |
 | :--- | :--- | :--- |
-| Variables d'environnement | 12-15 | `CLIENT_ID`, `PASSWORD`, `SERVER_URL`, `DEMO`. |
-| `HttpError` | 18 | Porte le statut et le JSON d'erreur. |
-| `post(path, body)` | 29 | POST JSON vers le serveur. |
-| `wait_for(url)` | 48 | Attend que `/health` réponde. |
-| `tamper(token)` | 59 | Modifie un octet d'un ticket base64. |
-| `main()` | 72 | Déroule les 3 phases et les démos. |
+| Variables d'environnement | 18-21 | `CLIENT_ID`, `PASSWORD`, `SERVER_URL`, `DEMO`. |
+| `HttpError` | 24 | Porte le statut et le JSON d'erreur. |
+| `post(path, body)` | 38 | POST JSON vers le serveur. |
+| `wait_for(url)` | 62 | Attend que `/health` réponde. |
+| `tamper(token)` | 78 | Modifie un octet d'un ticket base64. |
+| `banner(title)` | 89 | Affiche un titre de phase. |
+| `main()` | 97 | Déroule les 3 phases et les démos. |
 
 `main()` fait, dans l'ordre :
 
@@ -457,6 +499,10 @@ Gestion des erreurs dans `do_POST` :
 4. phase 2 : `/tgs` → ticket de service + `K_c_s` ;
 5. phase 3 : `/files` → fichiers + preuve ;
 6. vérifie la preuve, puis lance `DEMO=replay` ou `DEMO=tamper` si demandé.
+
+Les docstrings de `post`, `wait_for` et `tamper` expliquent les points utiles :
+pourquoi les erreurs HTTP sont conservées, pourquoi `depends_on` ne suffit pas,
+et comment un seul octet modifié permet de démontrer l'intégrité d'AES-GCM.
 
 ---
 
