@@ -1,0 +1,35 @@
+# Mini-Kerberos demo.
+#
+# Start everything:        docker compose up --build
+# Re-run only the client:  docker compose run --rm client
+# Stop and clean up:       docker compose down
+#
+# Inside the Docker network, containers reach each other by service name:
+#   http://kdc:8080  and  http://service:8081
+
+services:
+  kdc:
+    build: .
+    command: python -m kdc.server
+    environment:
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+
+  service:
+    build: .
+    command: python -m service.server
+    environment:
+      PORT: "8081"
+    ports:
+      - "8081:8081"
+
+  client:
+    build: .
+    command: python -m client.main
+    environment:
+      KDC_URL: "http://kdc:8080"
+      SERVICE_URL: "http://service:8081"
+    depends_on:
+      - kdc
+      - service
