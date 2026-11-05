@@ -3,13 +3,13 @@
 import os
 import sys
 
-from common.fake_crypto import decrypt, derive_key, encrypt
-from common.protocol import now, post_json, wait_for
+from common.config import REALM, SERVICE_ID, TGS_ID
+from common.crypto import decrypt, derive_key, encrypt
+from common.protocol import HttpError, new_nonce, now, post_json, wait_for
 
-CLIENT_ID = "alice"
-PASSWORD = "alice-password"
-TGS_ID = "tgs"
-SERVICE_ID = "fileserver"
+CLIENT_ID = os.environ.get("CLIENT_ID", "alice")
+PASSWORD = os.environ.get("PASSWORD", "alice-password")
+REPLAY_DEMO = os.environ.get("REPLAY_DEMO", "0") == "1"
 
 KDC_URL = os.environ.get("KDC_URL", "http://localhost:8080")
 SERVICE_URL = os.environ.get("SERVICE_URL", "http://localhost:8081")
@@ -27,9 +27,9 @@ def main():
     wait_for(f"{KDC_URL}/health")
     wait_for(f"{SERVICE_URL}/health")
 
-    client_key = derive_key(PASSWORD)
+    client_key = derive_key(PASSWORD, f"{REALM}{CLIENT_ID}")
 
-    banner("PHASE 1 - Authentication (client -> Authentication Server)")
+    banner(f"PHASE 1 - Authentication ({CLIENT_ID} -> Authentication Server)")
     as_reply = post_json(
         f"{KDC_URL}/as",
         {"client_id": CLIENT_ID, "tgs_id": TGS_ID, "timestamp": now()},
@@ -41,10 +41,14 @@ def main():
     session_key_client_tgs = session["session_key"]
     print(f"     session key client<->TGS: {session_key_client_tgs[:8]}...")
 
-    banner("PHASE 2 - Authorization (client -> Ticket Granting Server)")
+    banner(f"PHASE 2 - Authorization ({CLIENT_ID} -> Ticket Granting Server)")
     authenticator = encrypt(
         session_key_client_tgs,
-        {"client_id": CLIENT_ID, "timestamp": now()},
+        {
+            "client_id": CLIENT_ID,
+            "timestamp": now(),
+            "nonce": new_nonce(),
+        },
     )
     tgs_reply = post_json(
         f"{KDC_URL}/tgs",
@@ -63,16 +67,31 @@ def main():
     service_ticket = tgs_reply["ticket"]
     print(f"     session key client<->service: {session_key_client_service[:8]}...")
 
-    banner("PHASE 3 - Service access (client -> Service)")
+    banner(f"PHASE 3 - Service access ({CLIENT_ID} -> Service)")
     timestamp_5 = now()
     authenticator2 = encrypt(
         session_key_client_service,
-        {"client_id": CLIENT_ID, "timestamp": timestamp_5},
+        {
+            "client_id": CLIENT_ID,
+            "timestamp": timestamp_5,
+            "nonce": new_nonce(),
+        },
     )
-    access_reply = post_json(
-        f"{SERVICE_URL}/access",
-        {"ticket": service_ticket, "authenticator": authenticator2},
-    )
+    access_payload = {"ticket": service_ticket, "authenticator": authenticator2}
+    try:
+        access_reply = post_json(f"{SERVICE_URL}/access", access_payload)
+    except HttpError as exc:
+        if (
+            exc.status == 403
+            and exc.payload.get("error") == "access denied by application policy"
+        ):
+            print()
+            print(f"Access denied: {exc.payload.get('error')}")
+            print(f"Authenticated principal: {exc.payload.get('client_id')}")
+            print("Kerberos authentication succeeded, but the application ACL refused this user.")
+            return
+        raise
+
     print("  5. sent: service ticket + authenticator")
     print("  6. received: server proof (timestamp + 1)")
 
@@ -83,6 +102,21 @@ def main():
     print()
     print("Access granted.")
     print("Files:", ", ".join(access_reply["files"]))
+
+    if REPLAY_DEMO:
+        print()
+        print("REPLAY DEMO - resending the exact same request")
+        try:
+            post_json(f"{SERVICE_URL}/access", access_payload)
+        except HttpError as exc:
+            if exc.status == 403 and exc.payload.get("error") == "replay detected":
+                print("Replay rejected (expected).")
+                print("Workflow complete.")
+                return
+            raise
+        print("ERROR: replay was accepted!", file=sys.stderr)
+        sys.exit(1)
+
     print("Workflow complete.")
 
 

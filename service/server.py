@@ -1,21 +1,32 @@
-"""Protected service: checks a service ticket and an authenticator."""
+"""Protected service: verifies a service ticket, then applies an ACL."""
 
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from common.fake_crypto import decrypt, derive_key, encrypt
+from common.config import (
+    MAX_CLOCK_SKEW,
+    REALM,
+    SERVICE_ID,
+    SERVICE_SECRET,
+)
+from common.crypto import decrypt, derive_key, encrypt
 from common.protocol import now
+from common.replay import ReplayCache
 
-SERVICE_ID = "fileserver"
-SERVICE_KEY = derive_key("fileserver-secret")
-MAX_CLOCK_SKEW = 300  # seconds
+SERVICE_KEY = derive_key(SERVICE_SECRET, f"{REALM}{SERVICE_ID}")
+ALLOWED_PRINCIPALS = {
+    item.strip()
+    for item in os.environ.get("ALLOWED_PRINCIPALS", "alice").split(",")
+    if item.strip()
+}
+ACCESS_REPLAY_CACHE = ReplayCache(MAX_CLOCK_SKEW)
 
 FILES = ["budget.xlsx", "notes.txt", "photo.png"]
 
 
 class ServiceHandler(BaseHTTPRequestHandler):
-    server_version = "MiniFileServer/0.1"
+    server_version = "MiniFileServer/0.2"
 
     def log_message(self, fmt, *args):
         print(f"[SERVICE] {fmt % args}", flush=True)
@@ -53,15 +64,40 @@ class ServiceHandler(BaseHTTPRequestHandler):
         print(f"[SERVICE] ticket for {ticket.get('client_id')!r}", flush=True)
         if ticket.get("kind") != "SERVICE_TICKET":
             raise ValueError("not a service ticket")
-        if now() - ticket["issued_at"] > ticket["lifetime"]:
+        if ticket.get("service_id") != SERVICE_ID:
+            raise ValueError("wrong service in ticket")
+        if abs(now() - ticket["issued_at"]) > ticket["lifetime"]:
             raise ValueError("expired service ticket")
 
         session_key = ticket["session_key"]
         authenticator = decrypt(session_key, payload["authenticator"])
         if authenticator.get("client_id") != ticket["client_id"]:
             raise ValueError("authenticator does not match the ticket")
-        if now() - authenticator["timestamp"] > MAX_CLOCK_SKEW:
+        if abs(now() - authenticator["timestamp"]) > MAX_CLOCK_SKEW:
             raise ValueError("stale authenticator (possible replay)")
+
+        replay_key = (
+            authenticator["client_id"],
+            authenticator["timestamp"],
+            authenticator.get("nonce", ""),
+        )
+        if not ACCESS_REPLAY_CACHE.check_and_store(replay_key):
+            self._send(403, {"error": "replay detected"})
+            return
+
+        if authenticator["client_id"] not in ALLOWED_PRINCIPALS:
+            print(
+                f"[SERVICE] denied by policy: {authenticator['client_id']}",
+                flush=True,
+            )
+            self._send(
+                403,
+                {
+                    "error": "access denied by application policy",
+                    "client_id": authenticator["client_id"],
+                },
+            )
+            return
 
         reply = {
             "ok": True,
@@ -72,7 +108,7 @@ class ServiceHandler(BaseHTTPRequestHandler):
                 {"timestamp": authenticator["timestamp"] + 1},
             ),
         }
-        print("[SERVICE] access granted", flush=True)
+        print(f"[SERVICE] access granted to {authenticator['client_id']}", flush=True)
         self._send(200, reply)
 
 

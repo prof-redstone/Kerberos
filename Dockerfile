@@ -4,7 +4,9 @@ WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1
 
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
 COPY . .
 
-# No external dependencies yet: the demo uses only the Python standard library.
 CMD ["python", "-m", "client.main"]

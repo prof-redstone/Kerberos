@@ -1,5 +1,6 @@
 """Helpers shared by the client and the two servers."""
 
+import base64
 import json
 import secrets
 import time
@@ -7,12 +8,24 @@ import urllib.error
 import urllib.request
 
 
+class HttpError(RuntimeError):
+    def __init__(self, status: int, reason: str, payload: dict):
+        self.status = status
+        self.reason = reason
+        self.payload = payload
+        super().__init__(f"{status} {reason}: {payload}")
+
+
 def now() -> int:
     return int(time.time())
 
 
 def new_session_key() -> str:
-    return secrets.token_hex(16)
+    return base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+
+
+def new_nonce() -> str:
+    return secrets.token_hex(8)
 
 
 def post_json(url: str, body: dict) -> dict:
@@ -27,7 +40,11 @@ def post_json(url: str, body: dict) -> dict:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"{exc.code} {exc.reason}: {detail}") from exc
+        try:
+            payload = json.loads(detail)
+        except json.JSONDecodeError:
+            payload = {"error": detail}
+        raise HttpError(exc.code, exc.reason, payload) from exc
 
 
 def get_json(url: str) -> dict:

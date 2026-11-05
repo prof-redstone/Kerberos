@@ -4,24 +4,32 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from common.fake_crypto import decrypt, derive_key, encrypt
+from common.config import (
+    CLIENT_PASSWORDS,
+    MAX_CLOCK_SKEW,
+    REALM,
+    SERVICE_ID,
+    SERVICE_SECRET,
+    TGS_ID,
+    TGS_SECRET,
+    TICKET_LIFETIME,
+)
+from common.crypto import decrypt, derive_key, encrypt
 from common.protocol import new_session_key, now
+from common.replay import ReplayCache
 
-CLIENT_ID = "alice"
-CLIENT_KEY = derive_key("alice-password")
+CLIENT_KEYS = {
+    client_id: derive_key(password, f"{REALM}{client_id}")
+    for client_id, password in CLIENT_PASSWORDS.items()
+}
+TGS_KEY = derive_key(TGS_SECRET, f"{REALM}{TGS_ID}")
+SERVICE_KEY = derive_key(SERVICE_SECRET, f"{REALM}{SERVICE_ID}")
 
-TGS_ID = "tgs"
-TGS_KEY = derive_key("tgs-secret")
-
-SERVICE_ID = "fileserver"
-SERVICE_KEY = derive_key("fileserver-secret")
-
-TICKET_LIFETIME = 300  # seconds
-MAX_CLOCK_SKEW = 300   # seconds
+TGS_REPLAY_CACHE = ReplayCache(MAX_CLOCK_SKEW)
 
 
 class KdcHandler(BaseHTTPRequestHandler):
-    server_version = "MiniKDC/0.1"
+    server_version = "MiniKDC/0.2"
 
     def log_message(self, fmt, *args):
         print(f"[KDC] {fmt % args}", flush=True)
@@ -61,7 +69,8 @@ class KdcHandler(BaseHTTPRequestHandler):
     def _handle_as(self, payload):
         client_id = payload.get("client_id")
         print(f"[AS] request from {client_id!r}", flush=True)
-        if client_id != CLIENT_ID:
+        client_key = CLIENT_KEYS.get(client_id)
+        if client_key is None:
             self._send(403, {"error": "unknown client"})
             return
 
@@ -69,7 +78,7 @@ class KdcHandler(BaseHTTPRequestHandler):
         tgt = {
             "kind": "TGT",
             "session_key": session_key,
-            "client_id": CLIENT_ID,
+            "client_id": client_id,
             "tgs_id": TGS_ID,
             "issued_at": now(),
             "lifetime": TICKET_LIFETIME,
@@ -77,7 +86,7 @@ class KdcHandler(BaseHTTPRequestHandler):
         reply = {
             "ticket": encrypt(TGS_KEY, tgt),
             "encrypted_session_key": encrypt(
-                CLIENT_KEY,
+                client_key,
                 {
                     "kind": "SESSION_KEY",
                     "session_key": session_key,
@@ -86,7 +95,7 @@ class KdcHandler(BaseHTTPRequestHandler):
                 },
             ),
         }
-        print("[AS] issued a TGT", flush=True)
+        print(f"[AS] issued a TGT for {client_id}", flush=True)
         self._send(200, reply)
 
     # -- Phase 2: Ticket Granting Server ---------------------------------
@@ -95,15 +104,26 @@ class KdcHandler(BaseHTTPRequestHandler):
         print(f"[TGS] TGT for {tgt.get('client_id')!r}", flush=True)
         if tgt.get("kind") != "TGT":
             raise ValueError("not a TGT")
-        if now() - tgt["issued_at"] > tgt["lifetime"]:
+        if tgt.get("tgs_id") != TGS_ID:
+            raise ValueError("wrong TGS in ticket")
+        if abs(now() - tgt["issued_at"]) > tgt["lifetime"]:
             raise ValueError("expired TGT")
 
         session_key = tgt["session_key"]
         authenticator = decrypt(session_key, payload["authenticator"])
         if authenticator.get("client_id") != tgt["client_id"]:
             raise ValueError("authenticator does not match the ticket")
-        if now() - authenticator["timestamp"] > MAX_CLOCK_SKEW:
+        if abs(now() - authenticator["timestamp"]) > MAX_CLOCK_SKEW:
             raise ValueError("stale authenticator (possible replay)")
+
+        replay_key = (
+            authenticator["client_id"],
+            authenticator["timestamp"],
+            authenticator.get("nonce", ""),
+        )
+        if not TGS_REPLAY_CACHE.check_and_store(replay_key):
+            self._send(403, {"error": "replay detected"})
+            return
 
         service_id = payload.get("service_id")
         if service_id != SERVICE_ID:
@@ -131,7 +151,7 @@ class KdcHandler(BaseHTTPRequestHandler):
                 },
             ),
         }
-        print("[TGS] issued a service ticket", flush=True)
+        print(f"[TGS] issued a service ticket to {tgt['client_id']}", flush=True)
         self._send(200, reply)
 
 
