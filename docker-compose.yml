@@ -1,41 +1,28 @@
-# Mini-Kerberos demo.
+# Mini-Kerberos demo: one server, three services, one client.
 #
-# Start everything:        docker compose up --build
-# Re-run only the client:  docker compose run --rm client
-# Test Bob (denied):       docker compose run --rm -e CLIENT_ID=bob -e PASSWORD=bob-password client
-# Test replay detection:   docker compose run --rm -e REPLAY_DEMO=1 client
-# Stop and clean up:       docker compose down
-#
-# Inside the Docker network, containers reach each other by service name:
-#   http://kdc:8080  and  http://service:8081
+# Start the server:       docker compose up -d --build server
+# Run the client:         docker compose run --rm client
+# Test Bob (denied):      docker compose run --rm -e CLIENT_ID=bob -e PASSWORD=bob-password client
+# Test replay detection:  docker compose run --rm -e DEMO=replay client
+# Test tampered ticket:   docker compose run --rm -e DEMO=tamper client
+# Stop and clean up:      docker compose down
 
 services:
-  kdc:
+  server:
     build: .
-    command: python -m kdc.server
+    command: python server.py
     environment:
-      PORT: "8080"
+      PORT: "8000"
     ports:
-      - "8080:8080"
-
-  service:
-    build: .
-    command: python -m service.server
-    environment:
-      PORT: "8081"
-      ALLOWED_PRINCIPALS: "alice"
-    ports:
-      - "8081:8081"
+      - "8000:8000"
 
   client:
     build: .
-    command: python -m client.main
+    command: python client.py
     environment:
-      KDC_URL: "http://kdc:8080"
-      SERVICE_URL: "http://service:8081"
+      SERVER_URL: "http://server:8000"
       CLIENT_ID: "alice"
       PASSWORD: "alice-password"
-      REPLAY_DEMO: "0"
+      DEMO: "none"
     depends_on:
-      - kdc
-      - service
+      - server

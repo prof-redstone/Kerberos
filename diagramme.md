@@ -30,7 +30,7 @@ sequenceDiagram
     rect
     Note over Client,Service: PHASE 2 — Authorization: the client requests a service ticket
     Client->>TicketGrantingServer: Ticket Granting Ticket, Authenticator, service identifier, timestamp 3
-    Note right of TicketGrantingServer: Authenticator = {client identifier, timestamp 3}<br/>encrypted with the session key client–Ticket Granting Server.<br/>Decrypts the Ticket Granting Ticket with the Ticket Granting Server key.<br/>Checks the Authenticator and timestamp 3 (anti-replay).
+    Note right of TicketGrantingServer: Authenticator = {client identifier, timestamp 3, nonce}<br/>encrypted with the session key client–Ticket Granting Server.<br/>Decrypts the Ticket Granting Ticket with the Ticket Granting Server key.<br/>Checks the Authenticator and timestamp 3, then the replay cache (anti-replay).
     TicketGrantingServer-->>Client: service ticket + {session key client–service}<br/>encrypted with the session key client–Ticket Granting Server
     Note left of Client: service ticket = {session key client–service,<br/>client identifier, service identifier,<br/>timestamp 4, lifetime} encrypted with the service key<br/>The client decrypts the rest → obtains the session key client–service.<br/>It CANNOT read the ticket: it is encrypted for the service.
     end
@@ -38,7 +38,7 @@ sequenceDiagram
     rect
     Note over Client,Service: PHASE 3 — Service access: the client presents its ticket
     Client->>Service: service ticket, Authenticator, timestamp 5
-    Note right of Service: Authenticator = {client identifier, timestamp 5}<br/>encrypted with the session key client–service.<br/>Decrypts the service ticket with the service key.<br/>Checks the Authenticator and timestamp 5 (anti-replay).
+    Note right of Service: Authenticator = {client identifier, timestamp 5, nonce}<br/>encrypted with the session key client–service.<br/>Decrypts the service ticket with the service key.<br/>Checks the Authenticator and timestamp 5, then the replay cache (anti-replay).
     Service-->>Client: {timestamp 5 + 1} encrypted with the session key client–service<br/>(optional: mutual authentication)
     Note left of Client: The service proves it knows the session key.<br/>The client checks timestamp 5 + 1.
     end
@@ -53,7 +53,8 @@ sequenceDiagram
 | session key client–Ticket Granting Server | **Temporary** key between the client and the Ticket Granting Server. |
 | session key client–service | **Temporary** key between the client and the service. |
 | client / service / Ticket Granting Server identifier | Identifies each entity. |
-| timestamps 1 … 5 | Send time: used to detect **replay**. |
+| timestamps 1 … 5 | Send time: checked against the clock skew and used to detect **replay**. |
+| nonce | Random value unique to each Authenticator: two identical requests are rejected by the replay cache. |
 | Ticket Granting Ticket | Ticket proving to the Ticket Granting Server that the client has already authenticated. |
 | service ticket | Ticket granting access to the service. |
-| Authenticator | Proof of identity: `{client identifier, timestamp}` encrypted with the session key. |
+| Authenticator | Proof of identity: `{client identifier, timestamp, nonce}` encrypted with the session key. |
