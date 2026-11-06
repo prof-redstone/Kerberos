@@ -1,0 +1,15 @@
+[app_tls]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:app.lab.test
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[client_tls]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = clientAuth
+subjectAltName = DNS:client.lab.test
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer

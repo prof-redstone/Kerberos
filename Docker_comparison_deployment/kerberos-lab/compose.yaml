@@ -1,0 +1,81 @@
+name: mit-kerberos-lab
+
+services:
+  ca:
+    profiles: ["pki"]
+    build: ./ca
+    network_mode: "none"
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes:
+      - ./pki:/work
+    command: ["bash"]
+
+  kdc:
+    build: ./kdc
+    hostname: kdc.lab.test
+    volumes:
+      - kdc-db:/var/lib/krb5kdc
+      - ./config/krb5.conf:/etc/krb5.conf:ro
+      - ./config/kdc.conf:/etc/krb5kdc/kdc.conf:ro
+      - ./config/kadm5.acl:/etc/krb5kdc/kadm5.acl:ro
+      - ./secrets/keytabs:/exports
+      - ./pki/trust/ca.crt:/run/trust/ca.crt:ro
+      - ./pki/issued/kdc-pkinit.crt:/run/pkinit/kdc.crt:ro
+      - ./pki/private/kdc-pkinit.key:/run/pkinit/kdc.key:ro
+    networks:
+      labnet:
+        aliases: [kdc.lab.test]
+    restart: unless-stopped
+
+  app:
+    build: ./app
+    hostname: app.lab.test
+    user: "10001:10001"
+    command: ["python3", "-u", "server.py"]
+    read_only: true
+    tmpfs: ["/tmp", "/var/tmp"]
+    environment:
+      KRB5_KTNAME: FILE:/run/keytabs/http.keytab
+      ALLOWED_PRINCIPALS: alice@LAB.TEST
+      PYTHONDONTWRITEBYTECODE: "1"
+      REQUIRE_MTLS: "${REQUIRE_MTLS:-0}"
+    volumes:
+      - ./config/krb5.conf:/etc/krb5.conf:ro
+      - ./secrets/keytabs:/run/keytabs:ro
+      - ./pki/issued/app-tls.crt:/run/tls/app.crt:ro
+      - ./pki/private/app-tls.key:/run/tls/app.key:ro
+      - ./pki/trust/ca.crt:/run/trust/ca.crt:ro
+    networks:
+      labnet:
+        aliases: [app.lab.test]
+    depends_on: [kdc]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  client:
+    build: ./app
+    hostname: client.lab.test
+    command: ["sleep", "infinity"]
+    environment:
+      KRB5CCNAME: FILE:/tmp/krb5cc_client
+      PYTHONDONTWRITEBYTECODE: "1"
+      TLS_CLIENT_CERT: "${TLS_CLIENT_CERT:-0}"
+    volumes:
+      - ./config/krb5.conf:/etc/krb5.conf:ro
+      - ./pki/trust/ca.crt:/run/trust/ca.crt:ro
+      - ./pki/issued/client-tls.crt:/run/tls/client.crt:ro
+      - ./pki/private/client-tls.key:/run/tls/client.key:ro
+      - ./pki/issued/alice-pkinit.crt:/run/pkinit/alice.crt:ro
+      - ./pki/private/alice-pkinit.key:/run/pkinit/alice.key:ro
+    networks: [labnet]
+    depends_on: [kdc]
+
+networks:
+  labnet:
+    driver: bridge
+    internal: true
+
+volumes:
+  kdc-db:

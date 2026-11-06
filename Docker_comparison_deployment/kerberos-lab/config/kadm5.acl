@@ -1,0 +1,2 @@
+# Seul ce principal admin possede des droits de gestion du KDC.
+admin/admin@LAB.TEST *
