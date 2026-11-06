@@ -1,118 +1,136 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1160" viewBox="0 0 1200 1160" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#57606a"/>
-    </marker>
-    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8c959f"/>
-    </marker>
-  </defs>
-
-  <rect x="0" y="0" width="1200" height="1160" fill="#ffffff"/>
-
-  <text x="600" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#24292f">Kerberos — Mini-Kerberos sequence</text>
-
-  <!-- Actors -->
-  <g>
-    <rect x="20" y="48" width="180" height="36" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-    <text x="110" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#24292f">Client</text>
-
-    <rect x="330" y="48" width="180" height="36" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-    <text x="420" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#24292f">Authentication Server</text>
-
-    <rect x="620" y="48" width="180" height="36" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-    <text x="710" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#24292f">Ticket Granting Server</text>
-
-    <rect x="910" y="48" width="180" height="36" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-    <text x="1000" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#24292f">Service</text>
-  </g>
-
-  <!-- Lifelines -->
-  <g stroke="#8c959f" stroke-width="1.2" stroke-dasharray="6 5">
-    <line x1="110" y1="84" x2="110" y2="1125"/>
-    <line x1="420" y1="84" x2="420" y2="1125"/>
-    <line x1="710" y1="84" x2="710" y2="1125"/>
-    <line x1="1000" y1="84" x2="1000" y2="1125"/>
-  </g>
-
-  <!-- Pre-shared keys -->
-  <text x="600" y="112" text-anchor="middle" font-size="12" fill="#57606a">Pre-shared long-term keys (never sent on the network):</text>
-  <text x="600" y="130" text-anchor="middle" font-size="12" fill="#57606a"><tspan fill="#cf222e" font-weight="600">Kc</tspan> = H(password), known by the client and the KDC. <tspan fill="#cf222e" font-weight="600">Ktgs</tspan> and <tspan fill="#cf222e" font-weight="600">Ks</tspan> are known by the KDC / the service.</text>
-
-  <!-- PHASE 1 -->
-  <text x="40" y="168" font-size="13" font-weight="700" fill="#24292f">PHASE 1 — Authentication: the client proves its identity and obtains a TGT</text>
-  <line x1="40" y1="178" x2="1160" y2="178" stroke="#d0d7de" stroke-width="1"/>
-
-  <line x1="110" y1="208" x2="410" y2="208" stroke="#57606a" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <text x="260" y="198" text-anchor="middle" font-size="12" fill="#24292f">client id, TGS id, <tspan fill="#bc4c00" font-weight="600">t1</tspan> (in clear)</text>
-
-  <line x1="420" y1="258" x2="120" y2="258" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow-dashed)"/>
-  <text x="270" y="248" text-anchor="middle" font-size="12" fill="#24292f"><tspan fill="#1a7f37" font-weight="700">TGT</tspan> + {<tspan fill="#0969da" font-weight="700">Kc→tgs</tspan>} encrypted with <tspan fill="#cf222e" font-weight="700">Kc</tspan></text>
-
-  <rect x="40" y="272" width="540" height="76" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-  <g font-size="12" fill="#57606a">
-    <text x="52" y="292"><tspan fill="#1a7f37" font-weight="700">TGT</tspan> = {<tspan fill="#0969da" font-weight="700">Kc→tgs</tspan>, client id, TGS id, <tspan fill="#bc4c00" font-weight="600">t2</tspan>, lifetime}</text>
-    <text x="52" y="310">encrypted with <tspan fill="#cf222e" font-weight="700">Ktgs</tspan>.</text>
-    <text x="52" y="328">The client decrypts the session key with its password but cannot read the TGT.</text>
-  </g>
-
-  <!-- PHASE 2 -->
-  <text x="40" y="388" font-size="13" font-weight="700" fill="#24292f">PHASE 2 — Authorization: the client requests a service ticket</text>
-  <line x1="40" y1="398" x2="1160" y2="398" stroke="#d0d7de" stroke-width="1"/>
-
-  <line x1="110" y1="428" x2="700" y2="428" stroke="#57606a" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <text x="405" y="418" text-anchor="middle" font-size="12" fill="#24292f"><tspan fill="#1a7f37" font-weight="700">TGT</tspan>, Authenticator, service id, <tspan fill="#bc4c00" font-weight="600">t3</tspan></text>
-
-  <rect x="510" y="442" width="650" height="76" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-  <g font-size="12" fill="#57606a">
-    <text x="522" y="462">Authenticator = {client id, <tspan fill="#bc4c00" font-weight="600">t3</tspan>, <tspan fill="#bc4c00" font-weight="600">nonce</tspan>} encrypted with <tspan fill="#0969da" font-weight="700">Kc→tgs</tspan>.</text>
-    <text x="522" y="480">The TGS decrypts the TGT with <tspan fill="#cf222e" font-weight="700">Ktgs</tspan>,</text>
-    <text x="522" y="498">then checks <tspan fill="#bc4c00" font-weight="600">t3</tspan> and the replay cache.</text>
-  </g>
-
-  <line x1="710" y1="558" x2="120" y2="558" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow-dashed)"/>
-  <text x="415" y="548" text-anchor="middle" font-size="12" fill="#24292f"><tspan fill="#1a7f37" font-weight="700">ST</tspan> + {<tspan fill="#0969da" font-weight="700">Kc→s</tspan>} encrypted with <tspan fill="#0969da" font-weight="700">Kc→tgs</tspan></text>
-
-  <rect x="40" y="572" width="620" height="76" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-  <g font-size="12" fill="#57606a">
-    <text x="52" y="592"><tspan fill="#1a7f37" font-weight="700">ST</tspan> = {<tspan fill="#0969da" font-weight="700">Kc→s</tspan>, client id, service id, <tspan fill="#bc4c00" font-weight="600">t4</tspan>, lifetime}</text>
-    <text x="52" y="610">encrypted with <tspan fill="#cf222e" font-weight="700">Ks</tspan>.</text>
-    <text x="52" y="628">The client obtains <tspan fill="#0969da" font-weight="700">Kc→s</tspan> but cannot read the ST.</text>
-  </g>
-
-  <!-- PHASE 3 -->
-  <text x="40" y="700" font-size="13" font-weight="700" fill="#24292f">PHASE 3 — Service access: the client presents its ticket and receives the data</text>
-  <line x1="40" y1="710" x2="1160" y2="710" stroke="#d0d7de" stroke-width="1"/>
-
-  <line x1="110" y1="740" x2="990" y2="740" stroke="#57606a" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <text x="550" y="730" text-anchor="middle" font-size="12" fill="#24292f"><tspan fill="#1a7f37" font-weight="700">ST</tspan>, Authenticator, <tspan fill="#bc4c00" font-weight="600">t5</tspan></text>
-
-  <rect x="610" y="754" width="550" height="76" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-  <g font-size="12" fill="#57606a">
-    <text x="622" y="774">Authenticator = {client id, <tspan fill="#bc4c00" font-weight="600">t5</tspan>, <tspan fill="#bc4c00" font-weight="600">nonce</tspan>} encrypted with <tspan fill="#0969da" font-weight="700">Kc→s</tspan>.</text>
-    <text x="622" y="792">The service decrypts the ST with <tspan fill="#cf222e" font-weight="700">Ks</tspan>,</text>
-    <text x="622" y="810">then checks <tspan fill="#bc4c00" font-weight="600">t5</tspan> and the replay cache.</text>
-  </g>
-
-  <line x1="1000" y1="870" x2="120" y2="870" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow-dashed)"/>
-  <text x="560" y="860" text-anchor="middle" font-size="12" fill="#24292f">file list (in clear) + {<tspan fill="#bc4c00" font-weight="600">t5 + 1</tspan>} encrypted with <tspan fill="#0969da" font-weight="700">Kc→s</tspan></text>
-
-  <rect x="40" y="884" width="600" height="76" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
-  <g font-size="12" fill="#57606a">
-    <text x="52" y="904">Only the proof is encrypted. The file list travels in clear</text>
-    <text x="52" y="922">(TLS would protect it in a real deployment).</text>
-    <text x="52" y="940">The proof shows that the service knows <tspan fill="#0969da" font-weight="700">Kc→s</tspan>.</text>
-  </g>
-
-  <!-- PHASE 4 -->
-  <text x="40" y="1000" font-size="13" font-weight="700" fill="#24292f">PHASE 4 — Application data (optional, after authentication)</text>
-  <line x1="40" y1="1010" x2="1160" y2="1010" stroke="#d0d7de" stroke-width="1"/>
-
-  <line x1="110" y1="1042" x2="990" y2="1042" stroke="#57606a" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <text x="550" y="1032" text-anchor="middle" font-size="12" fill="#24292f">request (e.g. 'read notes.txt') encrypted with <tspan fill="#0969da" font-weight="700">Kc→s</tspan></text>
-
-  <line x1="1000" y1="1092" x2="120" y2="1092" stroke="#8c959f" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow-dashed)"/>
-  <text x="560" y="1082" text-anchor="middle" font-size="12" fill="#24292f">file content encrypted with <tspan fill="#0969da" font-weight="700">Kc→s</tspan></text>
-
-  <text x="600" y="1132" text-anchor="middle" font-size="12" fill="#57606a">In this implementation, the file list is already returned with message 6.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1760" viewBox="0 0 1400 1760" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1400" height="1760" fill="#ffffff"/>
+<text x="700.0" y="30.0" text-anchor="middle" font-size="18" font-weight="700" fill="#24292f"><tspan fill="#24292f">Mini-Kerberos — who encrypts what, with which key</tspan></text>
+<text x="700.0" y="62.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#57606a">Colour code: </tspan><tspan fill="#cf222e">red</tspan><tspan fill="#57606a"> = long-term keys, </tspan><tspan fill="#0969da">blue</tspan><tspan fill="#57606a"> = session keys, </tspan><tspan fill="#1a7f37">green</tspan><tspan fill="#57606a"> = AES-GCM encrypted tokens, </tspan><tspan fill="#bc4c00">orange</tspan><tspan fill="#57606a"> = freshness values</tspan></text>
+<rect x="35.0" y="88" width="190" height="40" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="130.0" y="113.0" text-anchor="middle" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">Client (Alice)</tspan></text>
+<text x="130.0" y="150.0" text-anchor="middle" font-size="10" fill="#24292f"><tspan fill="#57606a">knows: </tspan><tspan fill="#24292f">password → K_alice; K_c_tgs; K_c_s</tspan></text>
+<rect x="395.0" y="88" width="250" height="40" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="520.0" y="113.0" text-anchor="middle" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">Authentication Server</tspan></text>
+<text x="520.0" y="150.0" text-anchor="middle" font-size="10" fill="#24292f"><tspan fill="#57606a">knows: </tspan><tspan fill="#24292f">K_alice, K_bob, K_tgs</tspan></text>
+<rect x="750.0" y="88" width="260" height="40" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="880.0" y="113.0" text-anchor="middle" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">Ticket Granting Server</tspan></text>
+<text x="880.0" y="150.0" text-anchor="middle" font-size="10" fill="#24292f"><tspan fill="#57606a">knows: </tspan><tspan fill="#24292f">K_tgs, K_files</tspan></text>
+<rect x="1130.0" y="88" width="200" height="40" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="1230.0" y="113.0" text-anchor="middle" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">File Service</tspan></text>
+<text x="1230.0" y="150.0" text-anchor="middle" font-size="10" fill="#24292f"><tspan fill="#57606a">knows: </tspan><tspan fill="#24292f">K_files + ACL</tspan></text>
+<line x1="130" y1="160" x2="130" y2="1725" stroke="#8c959f" stroke-width="1.1" stroke-dasharray="6 5"/>
+<line x1="520" y1="160" x2="520" y2="1725" stroke="#8c959f" stroke-width="1.1" stroke-dasharray="6 5"/>
+<line x1="880" y1="160" x2="880" y2="1725" stroke="#8c959f" stroke-width="1.1" stroke-dasharray="6 5"/>
+<line x1="1230" y1="160" x2="1230" y2="1725" stroke="#8c959f" stroke-width="1.1" stroke-dasharray="6 5"/>
+<text x="40.0" y="192.0" text-anchor="start" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">PHASE 1 — Authentication (POST /as)</tspan></text>
+<line x1="40" y1="202" x2="1360" y2="202" stroke="#d0d7de" stroke-width="1"/>
+<path d="M 130 232 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="208.0" y="230.0" width="168.2" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="212.0" y="244.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#cf222e">K_alice</tspan><tspan fill="#24292f"> = PBKDF2(password,</tspan></text>
+<text x="212.0" y="258.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">"MINI.TESTalice")</tspan></text>
+<line x1="130" y1="288" x2="520" y2="288" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="228.6" y="266.0" width="192.8" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="325.0" y="279.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#24292f">{client_id, tgs_id, </tspan><tspan fill="#bc4c00">timestamp</tspan><tspan fill="#24292f">}</tspan></text>
+<text x="325.0" y="293.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#57606a">(in clear)</tspan></text>
+<path d="M 520 334 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="598.0" y="332.0" width="125.0" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="602.0" y="346.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">check client exists</tspan></text>
+<text x="602.0" y="360.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#57606a">unknown → 403</tspan></text>
+<path d="M 520 376 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="598.0" y="374.0" width="162.0" height="17.0" fill="#ffffff" opacity="0.94"/>
+<text x="602.0" y="388.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f"> = random 32 bytes</tspan></text>
+<path d="M 520 416 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="598.0" y="414.0" width="266.7" height="45.0" fill="#ffffff" opacity="0.94"/>
+<text x="602.0" y="428.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">TGT</tspan><tspan fill="#24292f"> = Encrypt(</tspan><tspan fill="#cf222e">K_tgs</tspan><tspan fill="#24292f">, {</tspan></text>
+<text x="602.0" y="442.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">  kind:'TGT', </tspan><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f">,</tspan></text>
+<text x="602.0" y="456.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">  client_id, tgs_id, </tspan><tspan fill="#bc4c00">issued_at</tspan><tspan fill="#24292f">, lifetime})</tspan></text>
+<path d="M 520 486 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="598.0" y="484.0" width="192.8" height="45.0" fill="#ffffff" opacity="0.94"/>
+<text x="602.0" y="498.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">session</tspan><tspan fill="#24292f"> = Encrypt(</tspan><tspan fill="#cf222e">K_alice</tspan><tspan fill="#24292f">, {</tspan></text>
+<text x="602.0" y="512.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">  kind:'SESSION_KEY', </tspan><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f">,</tspan></text>
+<text x="602.0" y="526.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">  tgs_id, </tspan><tspan fill="#bc4c00">issued_at</tspan><tspan fill="#24292f">})</tspan></text>
+<line x1="520" y1="556" x2="130" y2="556" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="256.3" y="534.0" width="137.4" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="325.0" y="547.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#1a7f37">TGT</tspan><tspan fill="#24292f"> (opaque) +</tspan></text>
+<text x="325.0" y="561.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#24292f">encrypted session key</tspan></text>
+<path d="M 130 606 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="208.0" y="604.0" width="223.6" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="212.0" y="618.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#cf222e">K_alice</tspan><tspan fill="#24292f">, session)</tspan></text>
+<text x="212.0" y="632.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">TGT</tspan><tspan fill="#24292f"> remains opaque</tspan></text>
+<text x="40.0" y="672.0" text-anchor="start" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">PHASE 2 — Authorization (POST /tgs)</tspan></text>
+<line x1="40" y1="682" x2="1360" y2="682" stroke="#d0d7de" stroke-width="1"/>
+<path d="M 130 712 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="208.0" y="710.0" width="217.4" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="212.0" y="724.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">Authenticator</tspan><tspan fill="#24292f"> = Encrypt(</tspan><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f">, {</tspan></text>
+<text x="212.0" y="738.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">  client_id, </tspan><tspan fill="#bc4c00">timestamp</tspan><tspan fill="#24292f">, </tspan><tspan fill="#bc4c00">nonce</tspan><tspan fill="#24292f">})</tspan></text>
+<line x1="130" y1="768" x2="880" y2="768" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="402.4" y="760.0" width="205.1" height="17.0" fill="#ffffff" opacity="0.94"/>
+<text x="505.0" y="773.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#1a7f37">TGT</tspan><tspan fill="#24292f"> + </tspan><tspan fill="#1a7f37">Authenticator</tspan><tspan fill="#24292f"> + service_id</tspan></text>
+<path d="M 880 812 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="687.5" y="810.0" width="180.5" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="864.0" y="824.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#1a7f37">TGT</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#cf222e">K_tgs</tspan><tspan fill="#24292f">, ticket)</tspan></text>
+<text x="864.0" y="838.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">check kind, tgs_id, expiry</tspan></text>
+<path d="M 880 854 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="632.1" y="852.0" width="235.9" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="864.0" y="866.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#1a7f37">Authenticator</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f">, ...)</tspan></text>
+<text x="864.0" y="880.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">check client_id + freshness</tspan></text>
+<path d="M 880 896 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="662.9" y="894.0" width="205.1" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="864.0" y="908.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#bc4c00">ReplayCache</tspan><tspan fill="#24292f">.check_and_store(</tspan></text>
+<text x="864.0" y="922.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">  (client_id, </tspan><tspan fill="#bc4c00">timestamp</tspan><tspan fill="#24292f">, </tspan><tspan fill="#bc4c00">nonce</tspan><tspan fill="#24292f">))</tspan></text>
+<path d="M 880 938 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="718.3" y="936.0" width="149.7" height="17.0" fill="#ffffff" opacity="0.94"/>
+<text x="864.0" y="950.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f"> = random 32 bytes</tspan></text>
+<path d="M 880 978 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="576.6" y="976.0" width="291.4" height="45.0" fill="#ffffff" opacity="0.94"/>
+<text x="864.0" y="990.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#1a7f37">ST</tspan><tspan fill="#24292f"> = Encrypt(</tspan><tspan fill="#cf222e">K_files</tspan><tspan fill="#24292f">, {</tspan></text>
+<text x="864.0" y="1004.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">  kind:'SERVICE_TICKET', </tspan><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f">,</tspan></text>
+<text x="864.0" y="1018.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">  client_id, service_id, </tspan><tspan fill="#bc4c00">issued_at</tspan><tspan fill="#24292f">, lifetime})</tspan></text>
+<path d="M 880 1048 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="687.5" y="1046.0" width="180.5" height="45.0" fill="#ffffff" opacity="0.94"/>
+<text x="864.0" y="1060.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#1a7f37">session</tspan><tspan fill="#24292f"> = Encrypt(</tspan><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f">, {</tspan></text>
+<text x="864.0" y="1074.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">  kind:'SESSION_KEY', </tspan><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f">,</tspan></text>
+<text x="864.0" y="1088.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">  service_id, </tspan><tspan fill="#bc4c00">issued_at</tspan><tspan fill="#24292f">})</tspan></text>
+<line x1="880" y1="1118" x2="130" y2="1118" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="436.3" y="1096.0" width="137.4" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="505.0" y="1109.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#1a7f37">ST</tspan><tspan fill="#24292f"> (opaque) +</tspan></text>
+<text x="505.0" y="1123.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#24292f">encrypted session key</tspan></text>
+<path d="M 130 1168 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="208.0" y="1166.0" width="211.3" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="212.0" y="1180.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#0969da">K_c_tgs</tspan><tspan fill="#24292f">, session)</tspan></text>
+<text x="212.0" y="1194.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">ST</tspan><tspan fill="#24292f"> remains opaque</tspan></text>
+<text x="40.0" y="1234.0" text-anchor="start" font-size="13" font-weight="700" fill="#24292f"><tspan fill="#24292f">PHASE 3 — Service access (POST /files)</tspan></text>
+<line x1="40" y1="1244" x2="1360" y2="1244" stroke="#d0d7de" stroke-width="1"/>
+<path d="M 130 1274 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="208.0" y="1272.0" width="205.1" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="212.0" y="1286.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">Authenticator</tspan><tspan fill="#24292f"> = Encrypt(</tspan><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f">, {</tspan></text>
+<text x="212.0" y="1300.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">  client_id, </tspan><tspan fill="#bc4c00">timestamp</tspan><tspan fill="#24292f">, </tspan><tspan fill="#bc4c00">nonce</tspan><tspan fill="#24292f">})</tspan></text>
+<line x1="130" y1="1330" x2="1230" y2="1330" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="620.6" y="1322.0" width="118.9" height="17.0" fill="#ffffff" opacity="0.94"/>
+<text x="680.0" y="1335.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#1a7f37">ST</tspan><tspan fill="#24292f"> + </tspan><tspan fill="#1a7f37">Authenticator</tspan></text>
+<path d="M 1230 1374 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="1025.2" y="1372.0" width="192.8" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="1214.0" y="1386.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#1a7f37">ST</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#cf222e">K_files</tspan><tspan fill="#24292f">, ticket)</tspan></text>
+<text x="1214.0" y="1400.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">check kind, service_id, expiry</tspan></text>
+<path d="M 1230 1416 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="994.4" y="1414.0" width="223.6" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="1214.0" y="1428.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#1a7f37">Authenticator</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f">, ...)</tspan></text>
+<text x="1214.0" y="1442.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">check client_id + freshness</tspan></text>
+<path d="M 1230 1458 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="1012.9" y="1456.0" width="205.1" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="1214.0" y="1470.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#bc4c00">ReplayCache</tspan><tspan fill="#24292f">.check_and_store(</tspan></text>
+<text x="1214.0" y="1484.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">  (client_id, </tspan><tspan fill="#bc4c00">timestamp</tspan><tspan fill="#24292f">, </tspan><tspan fill="#bc4c00">nonce</tspan><tspan fill="#24292f">))</tspan></text>
+<path d="M 1230 1500 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="1006.7" y="1498.0" width="211.3" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="1214.0" y="1512.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#24292f">ACL: client_id</tspan><tspan fill="#24292f"> in ALLOWED_CLIENTS</tspan></text>
+<text x="1214.0" y="1526.0" text-anchor="end" font-size="11" fill="#24292f"><tspan fill="#57606a">(else 403 access denied)</tspan></text>
+<line x1="1230" y1="1558" x2="130" y2="1558" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="568.2" y="1536.0" width="223.6" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="680.0" y="1549.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#24292f">files (clear) + </tspan><tspan fill="#1a7f37">server_proof</tspan><tspan fill="#24292f"> =</tspan></text>
+<text x="680.0" y="1563.0" text-anchor="middle" font-size="11" fill="#24292f"><tspan fill="#24292f">  Encrypt(</tspan><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f">, {</tspan><tspan fill="#bc4c00">timestamp</tspan><tspan fill="#24292f">: ts+1})</tspan></text>
+<path d="M 130 1612 h 70 v 22 h -70" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="208.0" y="1610.0" width="272.9" height="31.0" fill="#ffffff" opacity="0.94"/>
+<text x="212.0" y="1624.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#1a7f37">proof</tspan><tspan fill="#24292f"> = Decrypt(</tspan><tspan fill="#0969da">K_c_s</tspan><tspan fill="#24292f">, server_proof)</tspan></text>
+<text x="212.0" y="1638.0" text-anchor="start" font-size="11" fill="#24292f"><tspan fill="#24292f">check proof == ts+1 → </tspan><tspan fill="#24292f">mutual authentication</tspan></text>
+<rect x="40" y="1660" width="1320" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="50" y="1678" font-size="11" fill="#24292f"><tspan fill="#24292f">Failure paths:  </tspan><tspan fill="#bc4c00">replay</tspan><tspan fill="#24292f"> → </tspan><tspan fill="#24292f">403 replay detected</tspan><tspan fill="#57606a">   |   </tspan><tspan fill="#bc4c00">tampered ticket</tspan><tspan fill="#24292f"> → </tspan><tspan fill="#24292f">AES-GCM InvalidTag → 400</tspan><tspan fill="#57606a">   |   </tspan><tspan fill="#bc4c00">Bob</tspan><tspan fill="#24292f"> → </tspan><tspan fill="#24292f">403 ACL denied</tspan></text>
 </svg>
