@@ -8,6 +8,8 @@ TGT (Ticket Granting Ticket) : Le Ticket d'Octroi de Tickets. C'est votre "sésa
 
 Clé de longue durée : C'est la clé secrète "racine". Elle est calculée à partir de votre mot de passe et est stockée de façon sécurisée sur votre machine et sur le KDC. Elle ne change presque jamais.
 
+PBKDF2 (Password-Based Key Derivation Function 2) : Fonction de dérivation de clé à partir d'un mot de passe. Dans le projet, `derive_key()` utilise PBKDF2-HMAC-SHA256 avec 200 000 itérations et un sel `REALM + principal` pour produire une clé de longue durée de 32 octets (par exemple `K_alice`). Le coût élevé ralentit les attaques par dictionnaire sur les mots de passe.
+
 Clé de session : C'est une clé temporaire, générée à la volée pour une seule conversation (par exemple, juste pour la conversation entre vous et le TGS). Elle a une durée de vie très courte.
 
 Timestamp / Nonce : Ce sont les mécanismes de fraîcheur. Le Timestamp est l'heure exacte à laquelle le message a été envoyé. Le Nonce est un nombre aléatoire généré une seule fois. Ils servent à prouver que le message n'est pas un vieux message volé et réutilisé par un pirate (attaque par rejeu).

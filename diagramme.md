@@ -25,9 +25,9 @@
 | $\color{orange}{\text{nonce}}$ | Random value unique to each Authenticator: two identical requests are rejected by the replay cache. |
 | Authenticator | Proof of identity: `{client id, timestamp, nonce}` encrypted with the session key. |
 
-**Colour code:** $\color{red}{\text{red}}$ = long-term keys, $\color{blue}{\text{blue}}$ = session keys, $\color{green}{\text{green}}$ = AES-GCM encrypted tokens (tickets, session keys, proofs), $\color{orange}{\text{orange}}$ = freshness values.
+**Colour code:** $\color{red}{\text{red}}$ = long-term keys, $\color{blue}{\text{blue}}$ = session keys, $\color{green}{\text{green}}$ = tokens encrypted with AES-GCM via the `encrypt()` / `decrypt()` functions from `crypto.py` (tickets, session keys, proofs), $\color{orange}{\text{orange}}$ = freshness values.
 
-**Correspondance avec le code :** $K_{alice}$ = `K_alice`, $K_{tgs}$ = `K_tgs`, $K_{files}$ = `K_files`, $K_{c \to tgs}$ = `K_c_tgs`, $K_{c \to s}$ = `K_c_s`, $t$ = `timestamp` / `issued_at`.
+**Correspondance avec le code :** $K_{alice}$ = `K_alice`, $K_{tgs}$ = `K_tgs`, $K_{files}$ = `K_files`, $K_{c \to tgs}$ = `K_c_tgs`, $K_{c \to s}$ = `K_c_s`, $t$ = `timestamp` / `issued_at`, et `encrypt()` / `decrypt()` = AES-GCM (`crypto.py`).
 
 ![Kerberos sequence diagram with colour-coded keys and tickets](diagramme.svg)
 
