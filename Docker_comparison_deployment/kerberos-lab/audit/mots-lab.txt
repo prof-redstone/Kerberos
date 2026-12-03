@@ -1,0 +1,8 @@
+password
+azerty
+bonjour
+Kerberos2026!
+alpha-test
+alice-password
+files-secret
+Roast2026!
