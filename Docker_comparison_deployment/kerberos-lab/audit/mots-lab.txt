@@ -5,4 +5,5 @@ Kerberos2026!
 alpha-test
 alice-password
 files-secret
+Kerberos2026!
 Roast2026!
